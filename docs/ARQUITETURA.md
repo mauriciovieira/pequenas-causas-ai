@@ -25,7 +25,7 @@ Cada fase tem uma skill com entrada e saída definidas. O Claude carrega só o q
 As fases se comunicam por um arquivo validado contra `schemas/caso.schema.json`. A petição e o preenchimento do eproc usam a mesma fonte, então não há divergência entre o que foi escrito e o que foi preenchido.
 
 **2.1. Regras em código, conversa na skill.**
-O que pode ser decidido por regra (cabe no JEC? qual comarca? qual o teto?) fica em `scripts/` e é coberto por testes. A skill conduz a conversa e chama o script. Assim, a mesma resposta sempre gera a mesma decisão, e a decisão não depende do modelo. Valores que mudam com o tempo (salário mínimo) são consultados na hora em fonte oficial; dados que mudam devagar (sistema da comarca) ficam em `dados/` com fonte e data de verificação.
+O que pode ser decidido por regra (cabe no JEC? qual comarca? qual o teto?) fica em `scripts/` e é coberto por testes. A skill conduz a conversa e chama o script. Assim, a mesma resposta sempre gera a mesma decisão, e a decisão não depende do modelo. Valores que mudam com o tempo (salário mínimo) são consultados na hora em fonte oficial; dados que mudam devagar (sistema da comarca) ficam na pasta do estado (`scripts/estados/<uf>/`) com fonte e data de verificação.
 
 **3. Navegação por leitura de tela, não por seletores fixos.**
 O Playwright MCP entrega ao modelo um snapshot de acessibilidade da página. O agente decide o próximo passo pelo que vê, o que torna o fluxo mais tolerante a mudanças de layout do eproc.
