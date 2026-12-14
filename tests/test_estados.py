@@ -1,14 +1,22 @@
 """O que é de cada estado mora em scripts/estados/<uf>/; o resto do código pede pela UF do caso."""
 
 import copy
+import json
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
 import estados
+import jurisprudencia as jur
 from gerar_peticao import GeracaoFalhou, gerar
 from test_peticao import CASO, HOJE, montar_pasta
 from test_triagem import caso, rodar
 from validar_caso import validar
+from validar_jurisprudencia import validar as validar_jurisprudencia
+
+RAIZ = Path(__file__).resolve().parent.parent
 
 
 def test_sp_e_atendido():
@@ -66,3 +74,57 @@ def test_marcador_da_defensoria_nunca_chega_ao_usuario(respostas):
     triagem = rodar(respostas)["triagem"]
     textos = [triagem["motivo"], triagem.get("encaminhamento", ""), *triagem.get("alertas", [])]
     assert "{" not in "".join(textos)
+
+
+# --- Jurisprudência -----------------------------------------------------------------------------
+
+
+def pasta_de_caso(tmp_path, uf):
+    pasta = tmp_path / "caso"
+    pasta.mkdir()
+    (pasta / "caso.json").write_text(json.dumps({"id": "2026-12-13-teste", "triagem": {"uf": uf}}), encoding="utf-8")
+    return pasta
+
+
+def buscar(tmp_path, **kw):
+    return jur.buscar("produto", cache_dir=tmp_path / "cache", fonte=lambda *a: [], dormir=lambda s: None, **kw)
+
+
+def test_busca_sem_caso_e_sem_uf_e_recusada(tmp_path):
+    with pytest.raises(estados.EstadoNaoAtendido):
+        buscar(tmp_path)
+    assert buscar(tmp_path, uf="sp")["resultados"] == []
+
+
+def test_busca_usa_o_estado_do_caso(tmp_path):
+    with pytest.raises(estados.EstadoNaoAtendido):
+        buscar(tmp_path, pasta_caso=pasta_de_caso(tmp_path, "PR"))
+
+
+def test_uf_pedida_diferente_da_do_caso_e_recusada(tmp_path):
+    with pytest.raises(ValueError, match="O caso é de SP"):
+        buscar(tmp_path, pasta_caso=pasta_de_caso(tmp_path, "SP"), uf="PR")
+
+
+def test_cache_de_um_estado_nao_serve_a_outro():
+    assert jur._chave("produto", "colegio_recursal", "SP") != jur._chave("produto", "colegio_recursal", "BA")
+
+
+def test_validador_de_jurisprudencia_exige_o_estado_do_caso(tmp_path):
+    dados = {"caso_id": "2026-12-13-teste", "gerado_em": "2026-12-13T12:00:00+00:00", "decisoes": []}
+    r = validar_jurisprudencia(dados, tmp_path, verificar=None)
+    assert not r["valido"] and "estado do caso" in r["erros"][0]
+
+
+def test_fonte_do_estado_nao_importa_o_motor():
+    """O motor roda como __main__: se a fonte o importasse, haveria duas cópias dele e de suas exceções."""
+    for uf in estados.disponiveis():
+        codigo = (estados.PASTA / uf.lower() / "jurisprudencia.py").read_text(encoding="utf-8")
+        assert "import jurisprudencia" not in codigo and "from jurisprudencia" not in codigo
+
+
+def test_linha_de_comando_da_busca_devolve_erro_em_json():
+    r = subprocess.run([sys.executable, str(RAIZ / "scripts" / "jurisprudencia.py"), "buscar", "produto"],
+                       capture_output=True)
+    assert r.returncode == 1
+    assert "estado" in json.loads(r.stderr.decode("utf-8"))["erro"]

@@ -18,6 +18,14 @@ class EstadoNaoAtendido(ValueError):
     """A UF não tem pasta em scripts/estados/, ou o caso não diz de que estado é."""
 
 
+class BuscaFalhou(RuntimeError):
+    """A fonte de jurisprudência não respondeu como esperado. O fluxo segue sem citação.
+
+    Mora aqui, e não no motor (scripts/jurisprudencia.py), para a fonte de cada estado
+    poder levantá-la sem importar o motor.
+    """
+
+
 def disponiveis() -> list[str]:
     """UFs atendidas: pastas de duas letras minúsculas com __init__.py (o que deixa __pycache__ de fora)."""
     return sorted(
