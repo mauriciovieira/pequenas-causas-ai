@@ -98,6 +98,7 @@ pequenas-causas-ai/
 pip install -r requirements-dev.txt
 pytest            # offline
 pytest --rede     # inclui a consulta real ao salário mínimo no Banco Central
+ruff check .      # lint: estilo da PEP 8, ordem dos imports, nomes e erros de lógica (regras em ruff.toml)
 ```
 
 ## Status
