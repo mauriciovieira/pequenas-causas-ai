@@ -128,3 +128,13 @@ def test_linha_de_comando_da_busca_devolve_erro_em_json():
                        capture_output=True)
     assert r.returncode == 1
     assert "estado" in json.loads(r.stderr.decode("utf-8"))["erro"]
+
+
+def test_identificador_da_decisao_nunca_vira_caminho(tmp_path, monkeypatch):
+    """O primeiro identificador vira nome de arquivo: o motor confere, mesmo que a fonte do estado não confira."""
+    from estados.sp import jurisprudencia as sp
+
+    monkeypatch.setattr(sp, "link_inteiro_teor", lambda *ids: "https://exemplo.invalid/x.pdf")
+    with pytest.raises(ValueError, match="inválido"):
+        jur.baixar_inteiro_teor(pasta_de_caso(tmp_path, "SP"), "../../fora", "1", baixar=lambda url: b"%PDF-1.7")
+    assert not (tmp_path / "fora.pdf").exists()

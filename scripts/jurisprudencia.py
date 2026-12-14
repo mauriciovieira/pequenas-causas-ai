@@ -226,6 +226,8 @@ def baixar_inteiro_teor(pasta_caso: Path, *identificadores: str,
         url = tribunal.link_inteiro_teor(*identificadores)
     except TypeError as erro:
         raise ValueError("Quantidade de identificadores diferente da que o tribunal deste caso usa.") from erro
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", str(identificadores[0])):  # vira nome de arquivo dentro do caso
+        raise ValueError("Identificador de decisão inválido.")
     try:
         conteudo = baixar(url)
     except (urllib.error.URLError, TimeoutError, OSError) as erro:
