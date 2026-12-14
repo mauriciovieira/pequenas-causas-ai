@@ -138,3 +138,70 @@ def test_identificador_da_decisao_nunca_vira_caminho(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="inválido"):
         jur.baixar_inteiro_teor(pasta_de_caso(tmp_path, "SP"), "../../fora", "1", baixar=lambda url: b"%PDF-1.7")
     assert not (tmp_path / "fora.pdf").exists()
+
+
+# --- Protocolo, registro e trava do navegador ---------------------------------------------------
+
+
+def caso_sem_uf(tmp_path):
+    """Pasta de caso feita antes de existir triagem.uf: tudo pronto, só falta o estado."""
+    from test_protocolo import caso_aprovado
+
+    pasta = caso_aprovado(tmp_path)
+    caso = json.loads((pasta / "caso.json").read_text(encoding="utf-8"))
+    del caso["triagem"]["uf"]
+    (pasta / "caso.json").write_text(json.dumps(caso, ensure_ascii=False), encoding="utf-8")
+    return pasta
+
+
+def test_despachante_entrega_ao_estado_do_caso(tmp_path, capsys):
+    import protocolo
+    from test_protocolo import caso_aprovado
+
+    pasta = caso_aprovado(tmp_path)
+    # A pasta fora do começo: o despachante acha a pasta sem conhecer as opções do estado.
+    codigo = protocolo.main(["--justica-gratuita", "nao", str(pasta), "--juizo-100-digital", "sim", "--sem-rede"])
+    assert codigo == 0, capsys.readouterr().out
+    assert (pasta / "protocolo-ficha.json").exists()
+
+
+def test_despachante_bloqueia_caso_sem_estado(tmp_path, capsys):
+    import protocolo
+
+    pasta = caso_sem_uf(tmp_path)
+    assert protocolo.main([str(pasta), "--sem-rede"]) == 2
+    saida = json.loads(capsys.readouterr().out)
+    assert saida["situacao"] == "bloqueado" and '"uf"' in saida["erros"][0]
+    assert not (pasta / "protocolo-ficha.json").exists()
+    assert protocolo.main(["--sem-rede"]) == 2  # sem pasta do caso
+
+
+def test_numero_do_processo_segue_o_estado_do_caso(tmp_path):
+    from registrar_protocolo import registrar_protocolado
+
+    r = registrar_protocolado(caso_sem_uf(tmp_path), "1000123-45.2026.8.26.0100")
+    assert not r["registrado"] and '"uf"' in r["motivo"]
+
+
+def test_hosts_do_tribunal_vem_dos_estados():
+    import guarda_navegador as guarda
+
+    hosts = guarda.hosts_de_preenchimento()
+    assert {"eproc1g.tjsp.jus.br", "localhost", "127.0.0.1"} <= hosts
+    assert not any(h.startswith("sso.") for h in hosts)  # página de login nunca é lugar de preencher
+
+
+def test_estado_quebrado_bloqueia_a_trava(monkeypatch):
+    import io
+
+    import guarda_navegador as guarda
+    from test_protocolo import SNAPSHOT_EPROC, acao, estado_de
+
+    evento = acao("browser_click", element="Próxima", target="e12")
+    monkeypatch.setattr(guarda, "ler_estado", lambda: estado_de(SNAPSHOT_EPROC))
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(json.dumps(evento).encode("utf-8"))))
+    assert guarda.main(["guarda", "pre"]) == 0  # com os estados em ordem, o clique em "Próxima" passa
+
+    monkeypatch.setattr(estados, "disponiveis", lambda: ["ZZ"])  # estado sem pasta: o import falha
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(json.dumps(evento).encode("utf-8"))))
+    assert guarda.main(["guarda", "pre"]) == 2

@@ -17,5 +17,5 @@ ignore = [
 "scripts/conferir_peticao.py" = ["E501"]
 "scripts/guarda_navegador.py" = ["E501"]
 "scripts/inicio_sessao.py" = ["E501"]
-"scripts/preparar_protocolo.py" = ["E501"]
+"scripts/estados/sp/protocolo.py" = ["E501"]
 "tests/test_protocolo.py" = ["E501"]

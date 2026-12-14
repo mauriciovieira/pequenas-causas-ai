@@ -1,10 +1,10 @@
-"""Registra no caso.json o andamento da Fase 5 (protocolo no eproc).
+"""Registra no caso.json o andamento da Fase 5 (protocolo no sistema do tribunal).
 
 Dois momentos, sempre depois de o usuário falar:
 1. O agente parou na tela de revisão e salvou o print:
        python scripts/registrar_protocolo.py casos/<id> --revisao casos/<id>/revisao.png
-2. O usuário conferiu, clicou ele mesmo em "Confirmar ajuizamento" e informou o número do processo:
-       python scripts/registrar_protocolo.py casos/<id> --usuario-protocolou --numero 0000000-00.0000.8.26.0000
+2. O usuário conferiu, protocolou ele mesmo e informou o número do processo (no padrão do tribunal do caso):
+       python scripts/registrar_protocolo.py casos/<id> --usuario-protocolou --numero <número>
 
 O agente nunca protocola. O segundo comando só registra o que o usuário contou que fez.
 
@@ -15,14 +15,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import estados
 from aprovar_peticao import verificar
-
-RE_CNJ = re.compile(r"^\d{7}-\d{2}\.\d{4}\.8\.26\.\d{4}$")
 
 
 def _ler(pasta: Path) -> dict:
@@ -61,10 +59,15 @@ def registrar_revisao(pasta: Path, print_revisao: Path, agora: datetime | None =
 def registrar_protocolado(pasta: Path, numero: str, agora: datetime | None = None) -> dict:
     agora = agora or datetime.now(timezone.utc)
     numero = numero.strip()
-    if not RE_CNJ.match(numero):
-        return {"registrado": False, "motivo": "Número fora do padrão do TJSP (0000000-00.0000.8.26.0000). "
-                                               "Copie o número que aparece na tela 'Processo distribuído'."}
     caso = _ler(pasta)
+    try:
+        estado = estados.do_caso(caso)
+    except estados.EstadoNaoAtendido as erro:
+        return {"registrado": False, "motivo": str(erro)}
+    if not estado.RE_PROCESSO.match(numero):
+        return {"registrado": False,
+                "motivo": f"Número fora do padrão do {estado.TRIBUNAL} ({estado.EXEMPLO_DE_PROCESSO}). "
+                          "Copie o número que aparece na tela depois do protocolo."}
     protocolo = caso.get("protocolo") or {}
     if not protocolo.get("preenchido_em"):
         return {"registrado": False, "motivo": "Não há registro da tela de revisão para este caso."}

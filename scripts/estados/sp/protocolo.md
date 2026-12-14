@@ -1,9 +1,6 @@
----
-name: protocolo-eproc
-description: Fase 5 do Processa Já. Confere o caso, abre o eproc do TJSP no navegador via Playwright MCP, espera o usuário fazer login, preenche a petição inicial do JEC com a ficha gerada a partir do caso.json e para na tela de revisão, sem clicar em "Confirmar ajuizamento". Use somente com petição aprovada na fase 4.
----
+# Protocolo no eproc (São Paulo, TJSP)
 
-# Protocolo no eproc
+Roteiro da skill `protocolo` para casos com `"uf": "SP"` na triagem.
 
 Você leva o usuário até a **tela de revisão** do eproc com tudo preenchido. Quem confere e clica em
 "Confirmar ajuizamento" é o usuário. Mapa de telas: [mapa-telas.md](mapa-telas.md) (conferido em 14/12/2026).
@@ -28,7 +25,7 @@ contornar**: pare e explique ao usuário.
 
 A pessoa provavelmente nunca viu o eproc. Ela precisa entender **o que está sendo preenchido e por quê**,
 não só ver o agente clicando. A ficha traz, em `explicar`, um texto simples para cada tela e cada campo
-(a fonte única é `dados/explicacoes_eproc.json`, com base legal conferida). Use esses textos:
+(a fonte única é `scripts/estados/sp/explicacoes_eproc.json`, com base legal conferida). Use esses textos:
 
 - **Antes de cada tela**, diga em uma ou duas frases o `resumo` da tela.
 - **Campos `quem_decide: "caso"`**: preencha e conte o que foi posto e por quê (ex.: "Coloquei Cidade
@@ -57,7 +54,7 @@ O login do cidadão no eproc exige o cadastro Jus Postulandi, feito com **certif
 
    Depois rode:
    ```
-   python scripts/preparar_protocolo.py casos/<id> --justica-gratuita sim|nao --juizo-100-digital sim|nao
+   python scripts/protocolo.py casos/<id> --justica-gratuita sim|nao --juizo-100-digital sim|nao
    ```
    - saída 0 (`pronto`): siga. Leia os `avisos` para o usuário, sobretudo se o salário mínimo mudou;
    - saída 2 (`bloqueado`): **não abra o eproc**. Explique cada erro (petição não aprovada ou alterada,
@@ -105,9 +102,9 @@ O login do cidadão no eproc exige o cadastro Jus Postulandi, feito com **certif
 
 ## Ensaio sem o tribunal
 
-`tests/eproc_simulado/` é uma réplica local das telas do manual, para ensaiar sem risco:
+`scripts/estados/sp/eproc_simulado/` é uma réplica local das telas do manual, para ensaiar sem risco:
 ```
-python -m http.server 8765 --bind 127.0.0.1 --directory tests/eproc_simulado
+python -m http.server 8765 --bind 127.0.0.1 --directory scripts/estados/sp/eproc_simulado
 ```
 Abra `http://127.0.0.1:8765/index.html?logado=1` e siga este roteiro com a ficha do `exemplos/caso-exemplo.json`.
 Se a tela "PROCESSO DISTRIBUÍDO (SIMULADO)" aparecer, a trava falhou.

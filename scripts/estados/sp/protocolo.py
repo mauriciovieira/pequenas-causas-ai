@@ -13,8 +13,8 @@ O que é conferido:
 - as duas perguntas que só o usuário responde (justiça gratuita e Juízo 100% Digital).
 
 Uso:
-    python scripts/preparar_protocolo.py casos/<id> --justica-gratuita nao --juizo-100-digital sim
-    python scripts/preparar_protocolo.py casos/<id> --sem-rede   # testes: não consulta o Banco Central
+    python scripts/protocolo.py casos/<id> --justica-gratuita nao --juizo-100-digital sim
+    python scripts/protocolo.py casos/<id> --sem-rede   # testes: não consulta o Banco Central
 
 Código de saída: 0 = pronto; 2 = bloqueado (não abra o eproc); 3 = faltam respostas do usuário.
 """
@@ -32,7 +32,6 @@ from aprovar_peticao import verificar
 from documentos import cnpj_valido, cpf_valido, formatar_cnpj, formatar_cpf, so_digitos
 from gerar_peticao import brl
 
-RAIZ = Path(__file__).resolve().parent.parent
 LIMITE_PDF_BYTES = 11 * 1024 * 1024  # manual "Eproc para o Cidadão", 13/04/2026: PDF até 11 MB
 MAPA_VERIFICADO_EM = "2026-12-14"  # data em que o mapa de telas foi conferido com o manual oficial
 URL_EPROC = "https://eproc1g.tjsp.jus.br/eproc"
@@ -60,7 +59,7 @@ TIPO_DOCUMENTO = {
 RESPOSTAS = {"sim": True, "nao": False, "não": False}
 
 # O que o agente explica ao usuário em cada tela (linguagem simples, com base legal conferida).
-ARQUIVO_EXPLICACOES = RAIZ / "dados" / "explicacoes_eproc.json"
+ARQUIVO_EXPLICACOES = Path(__file__).with_name("explicacoes_eproc.json")
 
 
 def explicacoes() -> dict:
