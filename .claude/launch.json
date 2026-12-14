@@ -4,7 +4,7 @@
     {
       "name": "eproc-simulado",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "tests/eproc_simulado"],
+      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "scripts/estados/sp/eproc_simulado"],
       "port": 8765
     }
   ]

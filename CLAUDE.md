@@ -20,7 +20,7 @@ Siga as fases em ordem. Não pule fase e não avance sem o usuário confirmar a 
 2. `entrevista-caso` — colete os dados e grave `casos/<id>/caso.json` conforme `schemas/caso.schema.json`.
 3. `pesquisa-jurisprudencia` — busque decisões reais e grave em `casos/<id>/jurisprudencia.json`.
 4. `redacao-peticao` — gere `casos/<id>/peticao.md` e `casos/<id>/peticao.pdf`.
-5. `protocolo-eproc` — preencha o eproc no navegador e pare antes de protocolar.
+5. `protocolo` — preencha o eproc no navegador e pare antes de protocolar.
 
 Ao final de cada fase, mostre um resumo curto e pergunte: "Posso seguir para a próxima etapa?"
 
@@ -36,4 +36,4 @@ Ao final de cada fase, mostre um resumo curto e pergunte: "Posso seguir para a p
 
 ## Navegador
 
-Use o servidor MCP `playwright` (configurado em `.mcp.json`). Leia a página com snapshots de acessibilidade a cada passo; não dependa de seletores fixos. Se uma tela não bater com o mapa da skill `protocolo-eproc`, pare e descreva o que está vendo.
+Use o servidor MCP `playwright` (configurado em `.mcp.json`). Leia a página com snapshots de acessibilidade a cada passo; não dependa de seletores fixos. Se uma tela não bater com o mapa de telas do estado do caso (`scripts/estados/<uf>/mapa-telas.md`), pare e descreva o que está vendo.

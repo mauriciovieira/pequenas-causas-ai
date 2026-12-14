@@ -34,7 +34,7 @@ Você conta o que aconteceu, o Claude Code organiza o caso, escreve a petição,
 | 2 | `entrevista-caso` | Entrevista guiada; gera o **pacote do caso** (`caso.json`) e o checklist de provas |
 | 3 | `pesquisa-jurisprudencia` | Busca decisões reais; só entra na petição o que tiver fonte verificável |
 | 4 | `redacao-peticao` | Redige a petição inicial, gera o PDF e confere que nada saiu de fora do caso |
-| 5 | `protocolo-eproc` | Confere o caso e o teto do dia, abre o eproc, **espera você fazer login**, preenche tudo e **para na tela de revisão**; quem clica em "Confirmar ajuizamento" é você |
+| 5 | `protocolo` | Confere o caso e o teto do dia, abre o eproc, **espera você fazer login**, preenche tudo e **para na tela de revisão**; quem clica em "Confirmar ajuizamento" é você |
 
 ## Por que é diferente de "pedir uma petição pro ChatGPT"
 
@@ -81,8 +81,8 @@ pequenas-causas-ai/
 │   ├── commands/processa-ja.md  # comando que orquestra o fluxo
 │   └── skills/                  # uma skill por fase
 ├── scripts/                     # triagem, salário mínimo, validação, imagem → PDF, jurisprudência, MCP, petição, protocolo, trava do navegador
-│   └── estados/sp/              # o que é específico de São Paulo (ex.: sistemas.json: eproc ou e-SAJ, com fonte e data de verificação)
-├── tests/                       # pytest e o eproc simulado (tests/eproc_simulado) para ensaiar a fase 5
+│   └── estados/sp/              # o que é específico de São Paulo: eproc ou e-SAJ por comarca, fonte da jurisprudência, ficha e mapa de telas do eproc, eproc simulado para ensaiar a fase 5
+├── tests/                       # pytest
 ├── schemas/caso.schema.json     # contrato do pacote do caso
 ├── exemplos/                    # caso fictício completo, com PDFs de prova fictícios
 ├── casos/                       # seus casos (fora do Git)

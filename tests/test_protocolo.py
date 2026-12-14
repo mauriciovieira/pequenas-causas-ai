@@ -11,8 +11,8 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 import guarda_navegador as guarda
 from aprovar_peticao import aprovar
+from estados.sp.protocolo import BOTOES_PROIBIDOS, LIMITE_PDF_BYTES, preparar
 from gerar_peticao import gerar
-from preparar_protocolo import BOTOES_PROIBIDOS, LIMITE_PDF_BYTES, preparar
 from registrar_protocolo import registrar_protocolado, registrar_revisao
 from test_peticao import CASO, HOJE, RAIZ, montar_pasta
 
@@ -44,7 +44,7 @@ def caso_com(**mudancas):
     return c
 
 
-# --- preparar_protocolo -------------------------------------------------------------------------
+# --- estados/sp/protocolo -------------------------------------------------------------------------
 
 
 def test_caso_exemplo_fica_pronto_com_as_respostas(tmp_path):
@@ -110,7 +110,7 @@ def test_perguntas_usam_a_explicacao(tmp_path):
 
 def test_explicacoes_so_citam_lei_conhecida():
     import re
-    textos = json.dumps(json.loads((RAIZ / "dados" / "explicacoes_eproc.json").read_text(encoding="utf-8")),
+    textos = json.dumps(json.loads((RAIZ / "scripts" / "estados" / "sp" / "explicacoes_eproc.json").read_text(encoding="utf-8")),
                         ensure_ascii=False)
     citadas = set(re.findall(r"\(((?:Lei|CPC|Resolução)[^)]*)\)", textos))
     permitidas = ("Lei 9.099", "CPC", "Resolução CNJ 345/2020", "Lei 14.289/2022", "Lei 13.146/2015")
