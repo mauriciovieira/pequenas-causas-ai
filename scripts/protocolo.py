@@ -44,8 +44,11 @@ def main(argv: list[str] | None = None) -> int:
     except estados.EstadoNaoAtendido as erro:
         return _bloqueado(str(erro))
     except ImportError as erro:
-        return _bloqueado(f"O protocolo pelo navegador não está disponível para o estado deste caso ({erro}). "
-                          "Leve a petição impressa e os documentos ao Juizado.")
+        if (erro.name or "").endswith(".protocolo"):  # o estado existe, mas não tem protocolo.py
+            return _bloqueado("O protocolo pelo navegador não está disponível para o estado deste caso. "
+                              "Leve a petição impressa e os documentos ao Juizado.")
+        return _bloqueado(f"Não consegui carregar as regras de protocolo do estado deste caso ({erro}). "
+                          "É problema de instalação: rode pip install -r requirements.txt e tente de novo.")
     return estado.main(argv)
 
 

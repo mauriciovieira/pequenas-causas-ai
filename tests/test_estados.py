@@ -176,6 +176,25 @@ def test_despachante_bloqueia_caso_sem_estado(tmp_path, capsys):
     assert protocolo.main(["--sem-rede"]) == 2  # sem pasta do caso
 
 
+@pytest.mark.parametrize("modulo_que_falta, trecho", [
+    ("estados.zz.protocolo", "não está disponível para o estado"),  # estado sem protocolo pelo navegador
+    ("salario_minimo", "problema de instalação"),  # import quebrado dentro do protocolo do estado
+])
+def test_despachante_bloqueia_quando_o_protocolo_do_estado_nao_carrega(tmp_path, capsys, monkeypatch,
+                                                                         modulo_que_falta, trecho):
+    import protocolo
+    from test_protocolo import caso_aprovado
+
+    def falhar(caso, modulo=""):
+        raise ModuleNotFoundError(f"No module named '{modulo_que_falta}'", name=modulo_que_falta)
+
+    pasta = caso_aprovado(tmp_path)  # antes de quebrar o carregador: montar o caso também usa o estado
+    monkeypatch.setattr(estados, "do_caso", falhar)
+    assert protocolo.main([str(pasta), "--sem-rede"]) == 2
+    saida = json.loads(capsys.readouterr().out)
+    assert saida["situacao"] == "bloqueado" and trecho in saida["erros"][0]
+
+
 def test_numero_do_processo_segue_o_estado_do_caso(tmp_path):
     from registrar_protocolo import registrar_protocolado
 
