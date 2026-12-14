@@ -81,7 +81,7 @@ pequenas-causas-ai/
 │   ├── commands/processa-ja.md  # comando que orquestra o fluxo
 │   └── skills/                  # uma skill por fase
 ├── scripts/                     # triagem, salário mínimo, validação, imagem → PDF, jurisprudência, MCP, petição, protocolo, trava do navegador
-├── dados/sistemas_tjsp.json     # eproc ou e-SAJ, com fonte e data de verificação
+│   └── estados/sp/              # o que é específico de São Paulo (ex.: sistemas.json: eproc ou e-SAJ, com fonte e data de verificação)
 ├── tests/                       # pytest e o eproc simulado (tests/eproc_simulado) para ensaiar a fase 5
 ├── schemas/caso.schema.json     # contrato do pacote do caso
 ├── exemplos/                    # caso fictício completo, com PDFs de prova fictícios
