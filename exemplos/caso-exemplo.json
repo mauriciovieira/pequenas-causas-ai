@@ -5,6 +5,7 @@
     "cabe_no_jec": true,
     "motivo": "Cabe no JEC sem advogado: valor de R$ 3.450,00 dentro do limite de 20 salários mínimos (R$ 32.420,00), autor e réu admitidos e matéria sem perícia complexa.",
     "comarca": "Cidade Fictícia",
+    "uf": "SP",
     "sistema": "eproc",
     "renuncia_excedente": false,
     "fundamento_foro": "Em relação de consumo e em pedido de reparação de dano, a ação pode ser proposta no domicílio do autor (Lei 9.099, art. 4º, III; CDC, art. 101, I).",

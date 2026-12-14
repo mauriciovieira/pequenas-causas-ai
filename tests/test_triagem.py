@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
-from triagem import avaliar, carregar_sistemas
+from estados.sp.triagem import carregar_sistemas
+from triagem import avaliar
 
 RAIZ = Path(__file__).resolve().parent.parent
 SCHEMA = json.loads((RAIZ / "schemas" / "caso.schema.json").read_text(encoding="utf-8"))

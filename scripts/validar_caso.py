@@ -30,6 +30,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
+import estados
 from documentos import cep_valido, cnpj_valido, cpf_valido, so_digitos
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -262,6 +263,11 @@ def validar(caso: dict, pasta: Path | None = None, hoje: date | None = None, exe
     triagem = caso.get("triagem") or {}
     if triagem.get("cabe_no_jec") is False:
         r.erros.append("A triagem concluiu que este caso não cabe no JEC sem advogado. O fluxo deve parar.")
+    elif triagem.get("cabe_no_jec"):
+        try:
+            estados.do_caso(caso)
+        except estados.EstadoNaoAtendido as erro:
+            r.erros.append(str(erro))
 
     if isinstance(caso.get("autor"), dict):
         _validar_parte(caso["autor"], "autor", r, exemplo)
