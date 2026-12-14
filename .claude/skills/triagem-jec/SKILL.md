@@ -1,12 +1,12 @@
 ---
 name: triagem-jec
-description: Fase 1 do Processa Já. Verifica se um caso pode ir ao Juizado Especial Cível do TJSP sem advogado, em qual comarca e em qual sistema (eproc ou e-SAJ). Use no início de todo caso novo, antes de qualquer coleta detalhada.
+description: Fase 1 do Processa Já. Verifica se um caso pode ir ao Juizado Especial Cível sem advogado, em qual comarca, de qual estado e em qual sistema. Use no início de todo caso novo, antes de qualquer coleta detalhada.
 ---
 
 # Triagem JEC
 
 ## Objetivo
-Decidir, com poucas perguntas curtas, se o caso cabe no JEC do TJSP **sem advogado**, qual é a comarca competente e qual sistema ela usa. A decisão é tomada pelo script `scripts/triagem.py`, nunca "de cabeça": a skill conduz a conversa, o script aplica as regras.
+Decidir, com poucas perguntas curtas, se o caso cabe no JEC **sem advogado**, qual é a comarca competente, de qual estado, e qual sistema ela usa. A decisão é tomada pelo script `scripts/triagem.py`, nunca "de cabeça": a skill conduz a conversa, o script aplica as regras.
 
 ## Como conduzir
 
@@ -51,11 +51,11 @@ Decidir, com poucas perguntas curtas, se o caso cabe no JEC do TJSP **sem advoga
    - `cabe` → grave o bloco `triagem` em `casos/<id>/caso.json` (com `id` e `fase_atual: "entrevista"`), mostre o resumo e os `alertas`.
 5. Se o script disser que **não conseguiu consultar o Banco Central**, não use valor de memória. Peça ao usuário para conferir o salário mínimo vigente num site oficial (gov.br) e rode com `--salario-minimo <valor>`. O script registra que o valor foi informado pelo usuário.
 
-## Sistema: eproc ou e-SAJ
+## O que muda por estado
 
-O arquivo `dados/sistemas_tjsp.json` diz qual sistema o JEC usa, com **fonte oficial e data de verificação**. Hoje o TJSP informa que o JEC já está no eproc. Se o script devolver um alerta de informação vencida, ou se o usuário disser que a comarca dele ainda usa o e-SAJ, oriente a conferir em https://www.tjsp.jus.br/PeticionamentoEletronico e, se confirmado, registre a comarca em `excecoes_esaj`.
+O script devolve, no bloco `triagem`, a `uf` da comarca competente e o `sistema` que ela usa. Cada estado atendido tem uma pasta em `scripts/estados/`. Quando a decisão for `cabe`, leia `scripts/estados/<uf>/triagem.md` (com a `uf` em minúsculas, por exemplo `scripts/estados/sp/triagem.md`): ali está de onde vem a informação sobre o sistema e o que fazer se ela estiver vencida.
 
-Comarca no e-SAJ: as fases 1 a 4 funcionam normalmente; o protocolo é manual, com o PDF gerado (a fase 5 não automatiza o e-SAJ).
+Se a comarca for de um estado sem pasta, o script devolve `nao_cabe` e diz quais estados o Processa Já atende.
 
 ## Como falar o resultado
 
@@ -72,4 +72,4 @@ Nunca diga que o usuário vai ganhar. Sempre lembre: "Esta é uma triagem autom�
 - `casos/<id>/caso.json`: bloco `triagem` (só quando cabe), conforme `schemas/caso.schema.json`.
 
 ## Testes
-`pytest tests/test_triagem.py` cobre os cenários: cabe, valor alto, perícia, ente público, trabalhista, família, renúncia ao excedente, empresa que não é ME/EPP, foro do consumidor e comarca fora de SP.
+`pytest tests/test_triagem.py` cobre os cenários: cabe, valor alto, perícia, ente público, trabalhista, família, renúncia ao excedente, empresa que não é ME/EPP, foro do consumidor e comarca de estado não atendido. `pytest tests/test_estados.py` cobre a escolha do estado.

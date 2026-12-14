@@ -30,6 +30,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
+import estados
 from documentos import formatar_cnpj, formatar_cpf, so_digitos
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -247,6 +248,10 @@ def montar(caso: dict, redacao: dict, jurisprudencia: dict | None, hoje: date) -
     triagem = caso.get("triagem") or {}
     if not triagem.get("cabe_no_jec") or not triagem.get("comarca"):
         raise GeracaoFalhou("A triagem não confirmou o JEC ou não definiu a comarca.")
+    try:
+        estado = estados.do_caso(caso)
+    except estados.EstadoNaoAtendido as erro:
+        raise GeracaoFalhou(str(erro)) from erro
     pedidos = caso["pedidos"]
     if "pedidos" in redacao and len(redacao["pedidos"]) != len(pedidos):
         raise GeracaoFalhou("redacao.json > pedidos precisa ter a mesma quantidade de pedidos do caso.json.")
@@ -256,7 +261,7 @@ def montar(caso: dict, redacao: dict, jurisprudencia: dict | None, hoje: date) -
     b: list[tuple] = []
     b.append(("enderecamento",
               f"EXCELENTÍSSIMO(A) SENHOR(A) JUIZ(A) DE DIREITO DO JUIZADO ESPECIAL CÍVEL "
-              f"DA COMARCA DE {triagem['comarca'].upper()} – SP"))
+              f"DA COMARCA DE {triagem['comarca'].upper()} – {triagem['uf'].upper()}"))
     b.append(("paragrafo", qualificacao(caso["autor"]) +
               ", vem, sem advogado, com fundamento na Lei 9.099/1995, propor a presente"))
     b.append(("titulo_acao", nome_da_acao(pedidos)))
@@ -279,10 +284,9 @@ def montar(caso: dict, redacao: dict, jurisprudencia: dict | None, hoje: date) -
     decisoes = (jurisprudencia or {}).get("decisoes") or []
     if decisoes:
         b.append(("subsecao", "Da jurisprudência"))
-        b.append(("paragrafo", "As Turmas Recursais do Tribunal de Justiça de São Paulo, que julgam os "
-                               "recursos dos Juizados Especiais, já decidiram casos semelhantes:"))
+        b.append(("paragrafo", estado.INTRODUCAO_DA_JURISPRUDENCIA))
         for d in decisoes:
-            b.append(("paragrafo", f"TJSP, {d['orgao_julgador']}, processo nº {d['processo']}, "
+            b.append(("paragrafo", f"{d['tribunal']}, {d['orgao_julgador']}, processo nº {d['processo']}, "
                                    f"julgado em {data_br(d['data_julgamento'])}:"))
             ementa = re.sub(r"\s+([.,;:])", r"\1", d["ementa_trecho"].strip())
             b.append(("citacao", f"“{ementa}”"))

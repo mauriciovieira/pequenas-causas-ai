@@ -48,6 +48,11 @@
           "type": "string",
           "description": "Comarca competente (ex.: domicílio do autor em relação de consumo)"
         },
+        "uf": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$",
+          "description": "Estado da comarca competente. Define qual pasta de scripts/estados/ atende o caso"
+        },
         "sistema": {
           "enum": [
             "eproc",

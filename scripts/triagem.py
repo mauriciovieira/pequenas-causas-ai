@@ -1,10 +1,11 @@
 """Regras da triagem do Processa Já (Fase 1).
 
 Recebe as respostas da entrevista curta de triagem e decide se o caso cabe no
-Juizado Especial Cível (JEC) do TJSP sem advogado, em qual comarca e em qual sistema.
+Juizado Especial Cível (JEC) sem advogado, em qual comarca, de qual estado e em qual sistema.
 
 A conversa fica na skill `triagem-jec`; aqui ficam só as regras, para que a mesma
-entrada produza sempre a mesma decisão e possa ser testada.
+entrada produza sempre a mesma decisão e possa ser testada. O que muda de um estado
+para outro (sistema da comarca, Defensoria) vem de `scripts/estados/<uf>/`.
 
 Base legal principal: Lei 9.099/1995 (arts. 3º, 4º, 8º e 9º), Lei 12.153/2009 (JEFAZ),
 Lei 10.259/2001 (JEF) e CDC, art. 101, I.
@@ -32,15 +33,15 @@ import sys
 from datetime import date
 from pathlib import Path
 
+import estados
 from salario_minimo import MULTIPLO_SEM_ADVOGADO, SalarioMinimoIndisponivel, consultar
-
-RAIZ = Path(__file__).resolve().parent.parent
-ARQUIVO_SISTEMAS = RAIZ / "dados" / "sistemas_tjsp.json"
 
 # MULTIPLO_SEM_ADVOGADO (20) vem de salario_minimo.py: Lei 9.099, art. 9º
 MULTIPLO_TETO_JEC = 40  # Lei 9.099, art. 3º, I
 
-DEFENSORIA = "Defensoria Pública do Estado de São Paulo (https://www.defensoria.sp.def.br) ou um advogado"
+# Marcador: avaliar() troca pelo texto da Defensoria do estado, que só é conhecido com as respostas.
+DEFENSORIA = "{defensoria}"
+DEFENSORIA_SEM_ESTADO = "Defensoria Pública do seu estado ou um advogado"
 
 TIPOS_AUTOR = {"pessoa_fisica", "microempresa", "empresa_pequeno_porte", "pessoa_juridica"}
 TIPOS_REU = {
@@ -139,11 +140,6 @@ REUS_EXCLUIDOS = {
 MATERIAS_FORO_DO_AUTOR = {"consumo", "reparacao_dano"}
 
 
-def carregar_sistemas(caminho: Path = ARQUIVO_SISTEMAS) -> dict:
-    with open(caminho, encoding="utf-8") as f:
-        return json.load(f)
-
-
 def _brl(valor: float) -> str:
     texto = f"{valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
     return f"R$ {texto}"
@@ -169,19 +165,10 @@ def _definir_foro(materia: str, autor: dict, reu: dict) -> tuple[str | None, str
     return reu.get("cidade"), reu.get("uf"), fundamento
 
 
-def _sistema_da_comarca(comarca: str, sistemas: dict, hoje: date) -> tuple[str, list[str]]:
-    jec = sistemas["jec"]
-    alertas = []
-    excecoes = {c.casefold() for c in jec.get("excecoes_esaj", [])}
-    sistema = "esaj" if comarca.casefold() in excecoes else jec["sistema_padrao"]
-
-    verificado = date.fromisoformat(sistemas["verificado_em"])
-    if (hoje - verificado).days > sistemas.get("validade_dias", 90):
-        alertas.append(
-            f"A informação sobre o sistema (eproc/e-SAJ) foi verificada em {verificado:%d/%m/%Y}. "
-            f"Confirme na consulta oficial: {jec['consulta_oficial']}"
-        )
-    return sistema, alertas
+def _defensoria(uf: str | None) -> str:
+    if (uf or "").strip().upper() in estados.disponiveis():
+        return estados.carregar(uf).DEFENSORIA
+    return DEFENSORIA_SEM_ESTADO
 
 
 def avaliar(respostas: dict, salario_minimo: dict, sistemas: dict | None = None, hoje: date | None = None) -> dict:
@@ -191,10 +178,23 @@ def avaliar(respostas: dict, salario_minimo: dict, sistemas: dict | None = None,
       - "cabe": triagem completa, pode seguir para a entrevista;
       - "nao_cabe": há um impedimento; explicar e encaminhar;
       - "falta_informacao": faltam respostas (ver "pendencias").
-    """
-    sistemas = sistemas or carregar_sistemas()
-    hoje = hoje or date.today()
 
+    `sistemas` e `hoje` só são passados pelos testes.
+    """
+    resultado = _aplicar_regras(respostas, salario_minimo, sistemas, hoje)
+    triagem = resultado["triagem"]
+    if triagem:
+        # Defensoria do estado onde a ação vai correr; antes de haver foro, a do estado do autor.
+        defensoria = _defensoria(triagem.get("uf") or (respostas.get("autor") or {}).get("uf"))
+        for campo in ("motivo", "encaminhamento"):
+            if campo in triagem:
+                triagem[campo] = triagem[campo].replace(DEFENSORIA, defensoria)
+        if "alertas" in triagem:
+            triagem["alertas"] = [alerta.replace(DEFENSORIA, defensoria) for alerta in triagem["alertas"]]
+    return resultado
+
+
+def _aplicar_regras(respostas: dict, salario_minimo: dict, sistemas: dict | None, hoje: date | None) -> dict:
     sm = float(salario_minimo["valor"])
     teto_sem_advogado = round(MULTIPLO_SEM_ADVOGADO * sm, 2)
     teto_jec = round(MULTIPLO_TETO_JEC * sm, 2)
@@ -301,16 +301,18 @@ def avaliar(respostas: dict, salario_minimo: dict, sistemas: dict | None = None,
         campo = "autor.cidade" if materia in MATERIAS_FORO_DO_AUTOR else "reu.cidade"
         return {"decisao": "falta_informacao", "pendencias": [campo], "triagem": None}
 
-    if uf.upper() != "SP":
+    uf = uf.strip().upper()
+    if uf not in estados.disponiveis():
+        atendidos = [estados.carregar(sigla) for sigla in estados.disponiveis()]
         return _nao_cabe(
-            f"A comarca competente fica em {cidade}/{uf.upper()}, fora de São Paulo. O Processa Já atende só o "
-            "TJSP por enquanto.",
-            f"o Juizado Especial Cível de {cidade}/{uf.upper()} (atendimento presencial ou site do tribunal local) "
+            f"A comarca competente fica em {cidade}/{uf}, fora de {', '.join(e.NOME for e in atendidos)}. "
+            f"O Processa Já atende só o {', '.join(e.TRIBUNAL for e in atendidos)} por enquanto.",
+            f"o Juizado Especial Cível de {cidade}/{uf} (atendimento presencial ou site do tribunal local) "
             "ou a Defensoria Pública do seu estado",
             base,
         )
 
-    sistema, alertas_sistema = _sistema_da_comarca(cidade, sistemas, hoje)
+    sistema, alertas_sistema = estados.carregar(uf, "triagem").sistema_da_comarca(cidade, sistemas, hoje)
     alertas.extend(alertas_sistema)
     alertas.append(
         f"Municípios pequenos podem pertencer à comarca de uma cidade vizinha. Confirme a comarca de {cidade} "
@@ -325,6 +327,7 @@ def avaliar(respostas: dict, salario_minimo: dict, sistemas: dict | None = None,
         "cabe_no_jec": True,
         "motivo": motivo,
         "comarca": cidade,
+        "uf": uf,
         "sistema": sistema,
         "renuncia_excedente": renuncia,
         "fundamento_foro": fundamento_foro,
@@ -342,7 +345,7 @@ def _saida_utf8() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Triagem do Processa Já (JEC/TJSP).")
+    parser = argparse.ArgumentParser(description="Triagem do Processa Já (JEC).")
     parser.add_argument("respostas", type=Path, help="arquivo JSON com as respostas da triagem")
     parser.add_argument(
         "--salario-minimo",
