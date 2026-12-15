@@ -1,0 +1,21 @@
+# Lint do Processa Já. Rode com: ruff check .
+line-length = 120
+target-version = "py311"
+# Os scripts se importam pelo nome do arquivo (pythonpath = ["scripts"]): sem isto, o ruff os trataria como bibliotecas.
+src = ["scripts", "tests"]
+
+[lint]
+# E, W: estilo da PEP 8 | F: erros de lógica (pyflakes) | I: ordem dos imports | N: nomes da PEP 8
+select = ["E", "W", "F", "I", "N"]
+ignore = [
+    "N818",  # as exceções têm nome em português (BuscaFalhou), sem o sufixo Error
+]
+
+[lint.per-file-ignores]
+# Linhas com mais de 120 colunas que já existiam (11 ao todo, várias com texto mostrado ao usuário).
+# Ficam como estão para não divergir do repositório de origem; arquivo novo não entra nesta lista.
+"scripts/conferir_peticao.py" = ["E501"]
+"scripts/guarda_navegador.py" = ["E501"]
+"scripts/inicio_sessao.py" = ["E501"]
+"scripts/estados/sp/protocolo.py" = ["E501"]
+"tests/test_protocolo.py" = ["E501"]

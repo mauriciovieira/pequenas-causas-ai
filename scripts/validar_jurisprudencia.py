@@ -1,5 +1,7 @@
 """Valida casos/<id>/jurisprudencia.json (Fase 3).
 
+O schema e o formato do link são os do estado do caso (scripts/estados/<uf>/jurisprudencia.py).
+
 Regras, além do schema:
   - cada decisão precisa estar no registro de buscas do caso (jurisprudencia/buscas.json),
     com o mesmo processo, órgão julgador e data: nada citado "de memória";
@@ -25,17 +27,15 @@ from typing import Callable
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from jurisprudencia import link_inteiro_teor, verificar_link
-
-RAIZ = Path(__file__).resolve().parent.parent
-SCHEMA = json.loads((RAIZ / "schemas" / "jurisprudencia.schema.json").read_text(encoding="utf-8"))
+import estados
+from jurisprudencia import verificar_link
 
 
 def _normalizar_texto(texto: str) -> str:
     return " ".join(texto.split()).casefold()
 
 
-def _indice_de_buscas(pasta_caso: Path) -> dict[str, dict]:
+def _indice_de_buscas(pasta_caso: Path, chave: str) -> dict[str, dict]:
     arquivo = pasta_caso / "jurisprudencia" / "buscas.json"
     try:
         registro = json.loads(arquivo.read_text(encoding="utf-8"))
@@ -44,7 +44,7 @@ def _indice_de_buscas(pasta_caso: Path) -> dict[str, dict]:
     indice = {}
     for busca in registro.get("buscas", []):
         for r in busca.get("resultados", []):
-            indice[r["cd_acordao"]] = r
+            indice[r[chave]] = r
     return indice
 
 
@@ -52,48 +52,53 @@ def validar(dados: dict, pasta_caso: Path, verificar: Callable[[str], bool] | No
     erros: list[str] = []
     avisos: list[str] = []
 
-    validador = Draft202012Validator(SCHEMA, format_checker=FormatChecker())
+    caso = {}
+    try:
+        caso = json.loads((pasta_caso / "caso.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        pass
+    try:
+        tribunal = estados.do_caso(caso, "jurisprudencia")
+    except estados.EstadoNaoAtendido as erro:
+        return {"valido": False, "erros": [f"Sem o estado do caso não dá para validar: {erro}"], "avisos": avisos}
+    chave = tribunal.CHAVE_DA_DECISAO
+
+    validador = Draft202012Validator(tribunal.SCHEMA, format_checker=FormatChecker())
     for erro in sorted(validador.iter_errors(dados), key=lambda e: list(e.absolute_path)):
         caminho = "/".join(str(p) for p in erro.absolute_path) or "(raiz)"
         erros.append(f"Estrutura inválida em '{caminho}': {erro.message}")
     if erros:
         return {"valido": False, "erros": erros, "avisos": avisos}
 
-    caso = {}
-    try:
-        caso = json.loads((pasta_caso / "caso.json").read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        avisos.append("caso.json não encontrado na pasta: não deu para conferir os pedidos relacionados.")
-    if caso and caso.get("id") != dados["caso_id"]:
+    if caso.get("id") != dados["caso_id"]:
         erros.append(f"caso_id '{dados['caso_id']}' não bate com o id do caso.json ('{caso.get('id')}').")
     pedidos_do_caso = {p.get("tipo") for p in caso.get("pedidos", [])}
 
-    indice = _indice_de_buscas(pasta_caso)
+    indice = _indice_de_buscas(pasta_caso, chave)
     vistos = set()
     for i, d in enumerate(dados["decisoes"]):
         rotulo = f"Decisão {i + 1} ({d['processo']})"
-        if d["cd_acordao"] in vistos:
+        if d[chave] in vistos:
             erros.append(f"{rotulo} aparece mais de uma vez.")
-        vistos.add(d["cd_acordao"])
+        vistos.add(d[chave])
 
-        if d["link"] != link_inteiro_teor(d["cd_acordao"], d["cd_foro"]):
-            erros.append(f"{rotulo}: o link não corresponde ao cd_acordao/cd_foro informados.")
+        if d["link"] != tribunal.link_da_decisao(d):
+            erros.append(f"{rotulo}: o link não corresponde aos códigos informados na decisão.")
 
-        original = indice.get(d["cd_acordao"])
+        original = indice.get(d[chave])
         if original is None:
             erros.append(f"{rotulo} não veio de nenhuma busca registrada do caso. Não cite de memória.")
         else:
-            for campo in ("processo", "orgao_julgador", "data_julgamento", "cd_foro"):
+            for campo in tribunal.CAMPOS_CONFERIDOS:
                 if str(original.get(campo)) != str(d.get(campo)):
                     erros.append(f"{rotulo}: '{campo}' diferente do resultado oficial ({original.get(campo)}).")
             trecho = _normalizar_texto(d["ementa_trecho"].strip(" .…").removesuffix("..."))
             if trecho not in _normalizar_texto(original.get("ementa", "")):
                 erros.append(f"{rotulo}: o trecho da ementa não aparece na ementa oficial. Copie literalmente.")
 
-        if caso:
-            faltando = [p for p in d["pedidos_relacionados"] if p not in pedidos_do_caso]
-            if faltando:
-                erros.append(f"{rotulo}: pedidos {faltando} não existem no caso.json.")
+        faltando = [p for p in d["pedidos_relacionados"] if p not in pedidos_do_caso]
+        if faltando:
+            erros.append(f"{rotulo}: pedidos {faltando} não existem no caso.json.")
 
         if verificar is not None and not verificar(d["link"]):
             erros.append(f"{rotulo}: o link oficial não abriu um PDF agora. Tente de novo ou retire a decisão.")

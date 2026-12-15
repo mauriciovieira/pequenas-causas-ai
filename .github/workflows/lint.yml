@@ -1,0 +1,21 @@
+name: lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ruff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # A versão do ruff fica em um lugar só: requirements-dev.txt.
+      - run: pip install "$(grep '^ruff' requirements-dev.txt)"
+      - run: ruff check .

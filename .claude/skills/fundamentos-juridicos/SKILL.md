@@ -1,6 +1,6 @@
 ---
 name: fundamentos-juridicos
-description: Base jurídica do Processa Já para o JEC do TJSP. Artigos de lei usados nos casos comuns (CDC, Lei 9.099, Código Civil, CPC, Resolução ANAC 400), com resumo simples e link oficial, e como ligar fatos e pedidos à lei. Use nas fases 3 (para saber o que buscar) e 4 (para redigir o "Do direito").
+description: Base jurídica do Processa Já para o Juizado Especial Cível. Artigos de lei usados nos casos comuns (CDC, Lei 9.099, Código Civil, CPC, Resolução ANAC 400), com resumo simples e link oficial, e como ligar fatos e pedidos à lei. Use nas fases 3 (para saber o que buscar) e 4 (para redigir o "Do direito").
 ---
 
 # Fundamentos jurídicos

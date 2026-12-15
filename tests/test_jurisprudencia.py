@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 
 import jurisprudencia as jur
+from estados.sp import jurisprudencia as jur_sp
+from estados.sp import mcp as mcp_sp
 from validar_jurisprudencia import validar
 
 HOJE = date(2026, 12, 13)
@@ -43,7 +45,8 @@ class FonteFalsa:
 def ambiente(tmp_path):
     pasta_caso = tmp_path / "casos" / "2026-12-13-teste"
     pasta_caso.mkdir(parents=True)
-    caso = {"id": "2026-12-13-teste", "pedidos": [{"tipo": "restituicao"}, {"tipo": "danos_morais"}]}
+    caso = {"id": "2026-12-13-teste", "triagem": {"uf": "SP"},
+            "pedidos": [{"tipo": "restituicao"}, {"tipo": "danos_morais"}]}
     (pasta_caso / "caso.json").write_text(json.dumps(caso), encoding="utf-8")
     return pasta_caso, tmp_path / "cache"
 
@@ -146,15 +149,15 @@ def test_limita_quantidade_de_resultados(ambiente):
 
 def test_link_exige_codigos_numericos():
     with pytest.raises(ValueError):
-        jur.link_inteiro_teor("123&x=1", "9061")
+        jur_sp.link_inteiro_teor("123&x=1", "9061")
 
 
 def test_baixar_inteiro_teor_confere_pdf(ambiente):
     pasta_caso, _ = ambiente
-    r = jur.baixar_inteiro_teor("2423195", "9061", pasta_caso, baixar=lambda url: b"%PDF-1.7 conteudo")
+    r = jur.baixar_inteiro_teor(pasta_caso, "2423195", "9061", baixar=lambda url: b"%PDF-1.7 conteudo")
     assert r["link_verificado"] and Path(r["arquivo"]).exists()
     with pytest.raises(jur.BuscaFalhou):
-        jur.baixar_inteiro_teor("2423195", "9061", pasta_caso, baixar=lambda url: b"<html>erro</html>")
+        jur.baixar_inteiro_teor(pasta_caso, "2423195", "9061", baixar=lambda url: b"<html>erro</html>")
 
 
 # --- Validação do jurisprudencia.json -----------------------------------------------------------
@@ -169,7 +172,7 @@ def decisao(**mudancas):
         "relator": LINHA_OK["relator"],
         "data_julgamento": "2026-12-09",
         "ementa_trecho": "Produto não entregue. Dano moral configurado.",
-        "link": jur.link_inteiro_teor("2423195", "9061"),
+        "link": jur_sp.link_inteiro_teor("2423195", "9061"),
         "cd_acordao": "2423195",
         "cd_foro": "9061",
         "consultado_em": "2026-12-13T12:00:00+00:00",
@@ -196,7 +199,7 @@ def test_decisao_valida(ambiente):
 
 
 def test_decisao_inventada_e_recusada(ambiente):
-    r = validar_com_busca(ambiente, arquivo(decisao(cd_acordao="999", link=jur.link_inteiro_teor("999", "9061"))))
+    r = validar_com_busca(ambiente, arquivo(decisao(cd_acordao="999", link=jur_sp.link_inteiro_teor("999", "9061"))))
     assert any("não veio de nenhuma busca" in e for e in r["erros"])
 
 
@@ -216,7 +219,7 @@ def test_link_que_nao_abre_e_recusado(ambiente):
 
 
 def test_link_diferente_do_codigo_e_recusado(ambiente):
-    r = validar_com_busca(ambiente, arquivo(decisao(link=jur.link_inteiro_teor("2423196", "9061"))))
+    r = validar_com_busca(ambiente, arquivo(decisao(link=jur_sp.link_inteiro_teor("2423196", "9061"))))
     assert any("não corresponde" in e for e in r["erros"])
 
 
@@ -268,9 +271,7 @@ def test_servidor_mcp_registra_as_ferramentas():
 
 
 def test_mcp_recusa_caso_id_perigoso():
-    import mcp_jurisprudencia as servidor_mcp
-
-    resposta = servidor_mcp.buscar_jurisprudencia_tjsp("produto", caso_id="../../etc")
+    resposta = mcp_sp.buscar_jurisprudencia_tjsp("produto", caso_id="../../etc")
     assert "erro" in resposta
 
 
@@ -293,7 +294,7 @@ def test_instalador_brlaw_monta_comandos():
 
 @pytest.mark.rede
 def test_busca_real_nos_colegios_recursais(tmp_path):
-    r = jur.buscar("produto não entregue dano moral", cache_dir=tmp_path)
+    r = jur.buscar("produto não entregue dano moral", cache_dir=tmp_path, uf="SP")
     assert r["resultados"], "o TJSP não devolveu resultados"
     d = r["resultados"][0]
     assert "Turma Recursal" in d["orgao_julgador"]

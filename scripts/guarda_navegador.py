@@ -2,7 +2,7 @@
 
 Regras invioláveis do projeto, agora checadas por código e não só por instrução:
 - o agente nunca clica em "Confirmar ajuizamento", "Protocolar", "Assinar", "Enviar" ou equivalente;
-- o agente nunca toca no login: não digita nem clica fora do eproc (tela de login sso.tjsp.jus.br,
+- o agente nunca toca no login: não digita nem clica fora do sistema do tribunal (tela de login,
   certificado, gov.br) nem em campo
   de senha ou código;
 - o agente não roda JavaScript na página (daria para clicar por baixo dos panos).
@@ -31,8 +31,9 @@ ARQUIVO_ESTADO = RAIZ / ".playwright-mcp" / "guarda-estado.json"
 
 PREFIXO = "mcp__playwright__"
 
-# Hosts onde o agente pode agir. O login (sso.tjsp.jus.br, certificado) fica sempre de fora.
-HOSTS_PREENCHIMENTO = {"eproc1g.tjsp.jus.br", "localhost", "127.0.0.1"}
+# Hosts onde o agente pode agir no ensaio local. Os do tribunal vêm de cada estado (HOSTS_PREENCHIMENTO
+# em scripts/estados/<uf>/__init__.py); a página de login nunca entra nessa lista.
+HOSTS_LOCAIS = {"localhost", "127.0.0.1"}
 
 # Botões que só o usuário clica. Comparação sem acento e sem maiúsculas.
 PROIBIDOS = [
@@ -142,6 +143,17 @@ def _host(url: str | None) -> str:
     return "arquivo-local" if partes.scheme == "file" else (partes.hostname or "")
 
 
+def hosts_de_preenchimento() -> set[str]:
+    """Ensaio local mais os hosts que os estados declaram. Estado quebrado levanta erro, e a trava bloqueia."""
+    # Import aqui dentro, e não no topo: erro no import derrubaria o hook antes do bloqueio (falha aberta).
+    import estados
+
+    hosts = set(HOSTS_LOCAIS)
+    for uf in estados.disponiveis():
+        hosts |= set(estados.carregar(uf).HOSTS_PREENCHIMENTO)
+    return hosts
+
+
 def decidir(evento: dict, estado: dict) -> str | None:
     """PreToolUse: devolve o motivo do bloqueio, ou None para deixar passar."""
     nome = evento.get("tool_name", "")
@@ -167,7 +179,7 @@ def decidir(evento: dict, estado: dict) -> str | None:
         return None
 
     host = _host(estado.get("url"))
-    fora_do_eproc = host not in HOSTS_PREENCHIMENTO and host != "arquivo-local"
+    fora_do_eproc = host not in hosts_de_preenchimento() and host != "arquivo-local"
 
     if ferramenta in FERRAMENTAS_CLIQUE:
         if fora_do_eproc:

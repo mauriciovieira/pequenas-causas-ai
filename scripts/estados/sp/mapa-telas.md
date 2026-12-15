@@ -3,7 +3,7 @@
 - **Fonte:** manual oficial "Eproc para o Cidadão — Ajuizamento de Ações", TJSP, atualizado em 13/04/2026.
 - **Conferido em:** 14/12/2026, com o manual e com uma visita ao eproc real até a tela de login (sem preencher nada).
 - **Validade:** reconfira a cada 90 dias, ou antes, se uma tela não bater. Ao reconferir, atualize esta
-  data e `MAPA_VERIFICADO_EM` em `scripts/preparar_protocolo.py`.
+  data e `MAPA_VERIFICADO_EM` em `scripts/estados/sp/protocolo.py`.
 
 Em cada tela, "ficha" quer dizer `casos/<id>/protocolo-ficha.json`.
 
@@ -112,7 +112,7 @@ Em cada tela, "ficha" quer dizer `casos/<id>/protocolo-ficha.json`.
 
 ## Diferenças conhecidas entre o simulado e o real
 
-`tests/eproc_simulado/` segue o manual, mas:
+`scripts/estados/sp/eproc_simulado/` segue o manual, mas:
 - os nomes exatos dos tipos de documento do eproc real podem variar. Por isso, escolha sempre pela lista
   da tela;
 - a lista de comarcas e de assuntos do simulado é curta;
